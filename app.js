@@ -154,6 +154,7 @@
     $('goals-section').hidden = finishMode;
     $('lock').disabled = busy;
     $('landing').hidden = unlocked;
+    document.querySelector('header').hidden = !unlocked;
     $('workout').hidden = !unlocked;
     $('lock').hidden = !unlocked;
   }
