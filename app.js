@@ -11,6 +11,8 @@
   const empty = () => ({ checks: Object.fromEntries(ids.map(id => [id, false])), confirmed: false, revision: 0 });
   let state = empty(), password = '', unlocked = false, busy = false, reading = false;
   let finishMode = false;
+  let bonusTimer;
+  const treats = ['a booty pic', 'an ab pic', 'a backrub', 'a matcha', '5 compliments today'];
   const storage = {
     get(store, key) { try { return store.getItem(key); } catch { return null; } },
     set(store, key, value) { store.setItem(key, value); },
@@ -95,6 +97,8 @@
   const rewardGoalCount = 5;
   const complete = () => ids.filter(id => state.checks[id]).length >= rewardGoalCount;
   function validate(value) {
+    // Existing six-goal data remains usable while the bonus-goal migration is applied.
+    if (value?.checks && !Object.hasOwn(value.checks, 'hip_thrust_bonus')) value.checks.hip_thrust_bonus = false;
     if (!value || !value.checks || ids.some(id => typeof value.checks[id] !== 'boolean') ||
         typeof value.confirmed !== 'boolean' || !Number.isSafeInteger(value.revision)) throw new Error('Invalid checklist data.');
     return value;
@@ -138,7 +142,7 @@
     document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', Math.min(count, rewardGoalCount));
     document.querySelector('[role=progressbar]').setAttribute('aria-valuemax', rewardGoalCount);
     const muscles = {};
-    config.goals.forEach(goal => { if (state.checks[goal.id]) goal.muscles.forEach(muscle => { muscles[muscle] = (muscles[muscle] || 0) + 1; }); });
+    config.goals.forEach(goal => { if (state.checks[goal.id]) goal.muscles.forEach(muscle => { muscles[muscle] = (muscles[muscle] || 0) + (goal.growthScale ?? 1); }); });
     document.querySelectorAll('.figure').forEach(figure => {
       const shapes = anatomy(figure.dataset.view, muscles);
       figure.querySelector('.abs-definition')?.setAttribute('opacity', muscles.abs ? '0.55' : '0');
@@ -161,6 +165,17 @@
   function note(message, failed = false) {
     $('save-note').textContent = message; $('save-note').classList.toggle('failed', failed);
     $('connection').textContent = shared ? (failed ? 'Connection issue' : busy ? 'Saving…' : 'Shared list') : 'Local preview';
+  }
+  function hideBonus() {
+    window.clearTimeout(bonusTimer);
+    $('bonus-message').hidden = true;
+  }
+  function showBonus() {
+    hideBonus();
+    const treat = treats[Math.floor(Math.random() * treats.length)];
+    $('bonus-message').textContent = `Nice! Derek owes you ${treat} for your good work`;
+    $('bonus-message').hidden = false;
+    bonusTimer = window.setTimeout(hideBonus, 7000);
   }
   async function unlock(event) {
     event?.preventDefault();
@@ -196,6 +211,8 @@
       apply(next);
       if (finishMode) window.scrollTo(0, 0);
       note(shared ? 'Saved for both of you.' : 'Saved on this browser only.');
+      if (action === 'toggle' && fields.p_checked && next.checks[fields.p_goal]) showBonus();
+      else if (action === 'toggle') hideBonus();
     } catch (error) {
       render();
       note('Not saved. ' + error.message + ' Please try again.', true);
@@ -214,6 +231,7 @@
     if (event.animationName === 'leggings-reveal') $('figures').classList.remove('reward-flash');
   });
   $('lock').addEventListener('click', () => {
+    hideBonus();
     unlocked = false; password = ''; finishMode = false;
     state = empty(); storage.remove(sessionStorage, sessionKey); $('password').value = '';
     render(); $('password').focus();
