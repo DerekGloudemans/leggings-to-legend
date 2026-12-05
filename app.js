@@ -133,10 +133,10 @@
   function render() {
     const count = ids.filter(id => state.checks[id]).length;
     document.querySelectorAll('[data-goal]').forEach(input => { input.checked = state.checks[input.dataset.goal]; input.disabled = busy; });
-    $('count').textContent = `${count} / ${ids.length}`;
-    $('progress-fill').style.width = `${count / ids.length * 100}%`;
-    document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', count);
-    document.querySelector('[role=progressbar]').setAttribute('aria-valuemax', ids.length);
+    $('count').textContent = `${count} / ${rewardGoalCount}`;
+    $('progress-fill').style.width = `${Math.min(count / rewardGoalCount, 1) * 100}%`;
+    document.querySelector('[role=progressbar]').setAttribute('aria-valuenow', Math.min(count, rewardGoalCount));
+    document.querySelector('[role=progressbar]').setAttribute('aria-valuemax', rewardGoalCount);
     const muscles = {};
     config.goals.forEach(goal => { if (state.checks[goal.id]) goal.muscles.forEach(muscle => { muscles[muscle] = (muscles[muscle] || 0) + 1; }); });
     document.querySelectorAll('.figure').forEach(figure => {
